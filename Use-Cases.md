@@ -164,3 +164,100 @@ If the page being referenced is not in memory, the function checks if there are 
 If the page being referenced is not in memory and there are no free frames for the process, a page needs to be replaced. The function selects among all the pages of the process that are currently in memory (i.e., they have valid bits as true) the page that has the smallest reference_count. If multiple pages exist with the smallest reference_count, the one with the smallest arrival_timestamp is chosen. The function then marks that page-table entry as invalid, along with setting the arrival_timestamp, last_access_timestamp and reference_count to 0. It then sets the frame_number of the page-table entry of the newly-referenced page to the newly freed frame. It also sets the arrival_timestamp, the last_access_timestamp and the reference_count fields of the page-table entry appropriately. The function counts this page access as a page fault. 
 
 The function returns the total number of page faults encountered in the simulation. 
+
+# Disk Scheduling Lab
+
+This lab project addresses the implementation of IO-scheduling algorithms in an operating system.
+
+Each IO request in an operating system is managed by using a data structure called the Request Control Block (RCB). An RCB contains the request ID, arrival timestamp, cylinder, address, and the ID of the process that posted the request. The RCB struct is defined as follows:
+
+    struct RCB {
+        int request_id;
+        int arrival_timestamp;
+        int cylinder;
+        int address;
+        int process_id;
+    }
+
+The set of IO requests in the operating system that are to be processed are tracked in an IO Request Queue. This data structure is an array of RCBs of the requests.
+
+The NULLRCB is defined as [RID:0, AT:0, CYL:0, ADDR:0, PID:0]
+
+To determine the schedule of servicing the IO requests in an operating system, we consider three policies:
+
+* First-Come-First-Served Scheduling (FCFS)
+* Shortest-Seek-Time-First Scheduling (SSTF)
+* LOOK Scheduling (LOOK)
+
+In order to implement the above policies, we need to develop methods that handle the arrival of IO requests and the completion of IO requests. That is, when a new IO request arrives, we need to figure out whether to service it immediately or to store it in the IO Request Queue. Whenever an IO request is completed, we need to figure out the next request from the IO Request Queue that needs to be serviced. The details of these methods are described below in the specification and you need to develop code for these methods
+
+## handle_request_arrival_fcfs
+
+This method implements the logic to handle the arrival of a new IO request in a First-Come-First-Served Scheduler. Specifically, it takes five inputs: 
+* the request queue (an array of RCB structs) 
+* The number of items in the request queue
+* the RCB of the currently-serviced request 
+* the RCB of the newly-arriving request
+* the current timestamp. 
+
+The method returns the RCB of the newly-arriving request if the disk is free (indicated by the third parameter being a NULLRCB), otherwise, it returns the RCB of the currently-serviced request after adding the newly-arriving request to the request queue.
+
+## handle_request_completion_fcfs
+
+This method implements the logic to handle the completion of servicing an IO request in a First-Come-First-Served Scheduler. Specifically, it takes a single input: 
+
+* the request queue (an array of RCB structs). 
+* The number of items in the request queue
+
+The method determines the request to service next and returns its RCB. 
+
+If the request queue is empty, the method returns a NULLRCB, indicating that there is no request to service next. Otherwise, the method finds the RCB in the request queue that has the earliest arrival time. It then removes this RCB from the request queue and returns it. 
+
+## handle_request_arrival_sstf
+
+This method implements the logic to handle the arrival of a new IO request in a Shortest-Seek-First (also known as Shortest-Seek-Time-First) Scheduler. Specifically, it takes five inputs: 
+* the request queue (an array of RCB structs) 
+* The number of items in the request queue
+* the RCB of the currently-serviced request 
+* the RCB of the newly-arriving request 
+* the current timestamp. 
+
+The method returns the RCB of the newly-arriving request if the disk is free (indicated by the third parameter being NULLRCB), otherwise, it returns the RCB of the currently-serviced request after adding the newly-arriving request to the request queue. 
+
+## Handle_request_completion_sstf
+
+This method implements the logic to handle the completion of servicing an IO request in a Shortest-Seek-Time-First Scheduler. Specifically, it takes three inputs: 
+* the request queue (an array of RCB structs) 
+* The number of items in the request queue
+* the current cylinder. 
+
+The method determines the request to service next and returns its RCB. 
+
+If the request queue is empty, the method returns NULLRCB, indicating that there is no request to service next. Otherwise, the method finds the RCB in the request queue whose cylinder is closest to the current cylinder. If there are multiple requests with the closest cylinder, then the method picks the request among these that has the earliest arrival_timestamp. The method then removes the RCB of the selected request from the request queue and returns it. 
+
+## Handle_request_arrival_look
+
+This method implements the logic to handle the arrival of a new IO request in a LOOK (also known as Elevator) Scheduler. Specifically, it takes five inputs: 
+* the request queue (an array  of RCB structs) 
+* The number of items in the request queue
+* the RCB of the currently-serviced request 
+* the RCB of the newly-arriving request 
+* the current timestamp. 
+
+The method returns the RCB of the newly-arriving request if the disk is free (indicated by the third parameter being NULLRCB), otherwise, it returns the RCB of the currently-serviced request after adding the newly-arriving request to the request queue. 
+
+## Handle_request_completion_look
+
+This method implements the logic to handle the completion of servicing an IO request in a LOOK Scheduler. Specifically, it takes four input parameters: 
+* the request queue (an array of RCB structs), 
+* The number of items in the request queue
+* the current cylinder 
+* the scan direction. 
+
+The method determines the request to service next and returns its RCB. 
+
+If the request queue is empty, the method returns NULLRCB, indicating that there is no request to service next. Otherwise, it picks the next request to service from the request queue. 
+
+If there are requests in the queue with the same cylinder as the current cylinder, the method picks the one among these requests with the earliest arrival time. Otherwise, if the scan direction is 1 and there are requests with cylinders larger than the current cylinder, the method picks the one among these whose cylinder is closest to the current cylinder. Otherwise, if the scan direction is 1 and there are no requests with cylinders larger than the current cylinder, the method picks the request whose cylinder is closest to the current cylinder. Otherwise, if the scan direction is 0 and there are requests with cylinders smaller than the current cylinder, the method picks the one among these whose cylinder is closest to the current cylinder. Otherwise, if the scan direction is 0 and there are requests with cylinders larger than the current cylinder, the method picks the request whose cylinder is closest to the current cylinder. 
+
+After picking the RCB from the request queue, as described above, the method removes the RCB from the queue and returns it. 
